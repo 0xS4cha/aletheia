@@ -1,0 +1,17 @@
+[project]
+name = "lumina-scan"
+version = "1.0.0"
+authors = [
+  { name="sservant", email="sservant@student.42lyon.fr" },
+]
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = [
+    "flake8",
+    "mypy",
+    "numpy",
+    "pydantic",
+    "fire>=0.7.1",
+    "torch>=2.11.0",
+    "tqdm>=4.67.3",
+]
