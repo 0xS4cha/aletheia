@@ -14,4 +14,9 @@ dependencies = [
     "fire>=0.7.1",
     "torch>=2.11.0",
     "tqdm>=4.67.3",
+    "monai>=1.5.2",
+    "nibabel>=5.4.2",
+    "matplotlib>=3.10.8",
+    "jupyter>=1.1.1",
+    "pyvista>=0.47.3",
 ]
