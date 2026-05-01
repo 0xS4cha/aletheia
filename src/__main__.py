@@ -4,6 +4,7 @@ import inspect
 from .utils.type import type_check
 from .dataset import dataset
 from .dimensions import Dimensions
+from .train import train_model
 from typing import Any
 
 class CLI:
@@ -41,6 +42,9 @@ class CLI:
 
     def dimension_pyvista(self, path: str = ""):
         Dimensions().view_pyvista(path)
+    
+    def train(self, path: str = ""):
+        train_model(path)
 
 if __name__ == "__main__":
     try:
@@ -49,6 +53,7 @@ if __name__ == "__main__":
             "download": cli.download,
             "dimension": cli.dimension,
             "dimension_pyvista": cli.dimension_pyvista,
+            "train": cli.train
         }
 
         cli.validate_args(commands)
