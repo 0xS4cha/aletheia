@@ -82,7 +82,7 @@ def predict(config: PredictConfig) -> Path:
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     checkpoint_path = Path(config.checkpoint)
     if not checkpoint_path.exists():
-        raise ValueError(f"Checkpoint introuvable: {checkpoint_path}")
+        raise ValueError(f"Checkpoint not found: {checkpoint_path}")
 
     checkpoint = torch.load(checkpoint_path, map_location=device)
     state_dict = checkpoint["model_state_dict"]
