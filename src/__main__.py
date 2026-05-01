@@ -2,9 +2,9 @@ import fire
 import sys
 import inspect
 from .utils.type import type_check
-from .dataset import dataset
-from .dimensions import Dimensions
-from .train import train_model
+from .dataset import DatasetManager
+from .predict import PredictConfig, predict
+from .train import TrainConfig, train_model
 from typing import Any
 
 class CLI:
@@ -34,17 +34,67 @@ class CLI:
 {unknown}")
 
     @type_check
-    def download(self) -> None:
-        dataset().download()
+    def download(self, data_root: str = "data") -> None:
+        path = DatasetManager.download(data_root=data_root)
+        print(f"Dataset pret dans: {path}")
     
     def dimension(self, path: str = ""):
+        from .dimensions import Dimensions
         Dimensions().view(path)
 
     def dimension_pyvista(self, path: str = ""):
+        from .dimensions import Dimensions
         Dimensions().view_pyvista(path)
     
-    def train(self, path: str = ""):
-        train_model(path)
+    def train(
+        self,
+        data_root: str = "data",
+        output_dir: str = "outputs",
+        epochs: int = 10,
+        batch_size: int = 1,
+        learning_rate: float = 1e-4,
+        num_workers: int = 2,
+        val_count: int = 8,
+        val_every: int = 1,
+    ) -> None:
+        config = TrainConfig(
+            data_root=data_root,
+            output_dir=output_dir,
+            epochs=epochs,
+            batch_size=batch_size,
+            learning_rate=learning_rate,
+            num_workers=num_workers,
+            val_count=val_count,
+            val_every=val_every,
+        )
+        best_path = train_model(config)
+        print(f"Best model: {best_path}")
+
+    def predict(
+        self,
+        checkpoint: str,
+        input_path: str,
+        output_dir: str = "outputs/preds",
+        threshold: float = 0.5,
+        roi_x: int = 96,
+        roi_y: int = 96,
+        roi_z: int = 96,
+        sw_batch_size: int = 1,
+        num_workers: int = 0,
+    ) -> None:
+        config = PredictConfig(
+            checkpoint=checkpoint,
+            input_path=input_path,
+            output_dir=output_dir,
+            threshold=threshold,
+            roi_x=roi_x,
+            roi_y=roi_y,
+            roi_z=roi_z,
+            sw_batch_size=sw_batch_size,
+            num_workers=num_workers,
+        )
+        pred_dir = predict(config)
+        print(f"Predictions ecrites dans: {pred_dir}")
 
 if __name__ == "__main__":
     try:
@@ -53,7 +103,8 @@ if __name__ == "__main__":
             "download": cli.download,
             "dimension": cli.dimension,
             "dimension_pyvista": cli.dimension_pyvista,
-            "train": cli.train
+            "train": cli.train,
+            "predict": cli.predict,
         }
 
         cli.validate_args(commands)
