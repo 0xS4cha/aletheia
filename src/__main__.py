@@ -37,7 +37,7 @@ class CLI:
     def download(self, data_root: str = "data") -> None:
         path = DatasetManager.download(data_root=data_root)
         print(f"Dataset pret dans: {path}")
-    
+
     def dimension(self, path: str = ""):
         from .dimensions import Dimensions
         Dimensions().view(path)
@@ -45,7 +45,11 @@ class CLI:
     def dimension_pyvista(self, path: str = ""):
         from .dimensions import Dimensions
         Dimensions().view_pyvista(path)
-    
+
+    def dimension_pred(self, image_path: str, pred_dir: str = "outputs/preds"):
+        from .dimensions import Dimensions
+        Dimensions().view_prediction_pyvista(image_path, pred_dir)
+
     def train(
         self,
         data_root: str = "data",
@@ -103,6 +107,7 @@ if __name__ == "__main__":
             "download": cli.download,
             "dimension": cli.dimension,
             "dimension_pyvista": cli.dimension_pyvista,
+            "dimension_pred": cli.dimension_pred,
             "train": cli.train,
             "predict": cli.predict,
         }

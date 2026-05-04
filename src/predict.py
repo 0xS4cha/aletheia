@@ -10,6 +10,7 @@ import torch
 from monai.data import DataLoader, Dataset, decollate_batch
 from monai.inferers import sliding_window_inference
 from monai.transforms import Compose, EnsureChannelFirstd, EnsureTyped, LoadImaged, NormalizeIntensityd
+from tqdm import tqdm
 
 from .model import create_unet_3d
 
@@ -110,15 +111,16 @@ def predict(config: PredictConfig) -> Path:
     class_suffixes = ("tc", "wt", "et")
 
     with torch.no_grad():
-        for batch in loader:
+        for batch in tqdm(loader, desc="Predictions", leave=False):
             case_id = str(batch["case_id"][0])
             image = batch["image"].to(device)
-            pred_logits = sliding_window_inference(
-                image,
-                roi_size=roi_size,
-                sw_batch_size=config.sw_batch_size,
-                predictor=model,
-            )
+            with torch.autocast(device_type=device.type, enabled=device.type == "cuda"):
+                pred_logits = sliding_window_inference(
+                    image,
+                    roi_size=roi_size,
+                    sw_batch_size=config.sw_batch_size,
+                    predictor=model,
+                )
             preds = [torch.sigmoid(p) for p in decollate_batch(pred_logits)]
             pred = (preds[0] > config.threshold).to(torch.uint8).cpu().numpy()
 

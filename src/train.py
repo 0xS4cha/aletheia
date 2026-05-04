@@ -40,6 +40,8 @@ def train_model(config: TrainConfig) -> Path:
     model = create_unet_3d().to(device)
     loss_fn = create_loss()
     optimizer = torch.optim.AdamW(model.parameters(), lr=config.learning_rate, weight_decay=1e-5)
+    scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(optimizer, T_max=config.epochs)
+    scaler = torch.cuda.amp.GradScaler(enabled=device.type == "cuda")
     dice_metric = DiceMetric(include_background=True, reduction="mean")
     post_transform = Compose([Activations(sigmoid=True), AsDiscrete(threshold=0.5)])
 
@@ -58,16 +60,21 @@ def train_model(config: TrainConfig) -> Path:
             labels = batch["label"].to(device)
 
             optimizer.zero_grad(set_to_none=True)
-            logits = model(inputs)
-            loss = loss_fn(logits, labels)
-            loss.backward()
-            optimizer.step()
+            
+            with torch.autocast(device_type=device.type, enabled=device.type == "cuda"):
+                logits = model(inputs)
+                loss = loss_fn(logits, labels)
+            
+            scaler.scale(loss).backward()
+            scaler.step(optimizer)
+            scaler.update()
 
             epoch_loss += loss.item()
             progress.set_postfix(loss=f"{loss.item():.4f}")
 
         avg_epoch_loss = epoch_loss / max(len(train_loader), 1)
         print(f"Epoch {epoch + 1}: train_loss={avg_epoch_loss:.4f}")
+        scheduler.step()
 
         if (epoch + 1) % config.val_every != 0:
             continue
@@ -79,12 +86,13 @@ def train_model(config: TrainConfig) -> Path:
                 val_labels = val_batch["label"].to(device)
                 roi_size = config.patch_size
                 sw_batch_size = 1
-                val_outputs = sliding_window_inference(
-                    val_images,
-                    roi_size=roi_size,
-                    sw_batch_size=sw_batch_size,
-                    predictor=model,
-                )
+                with torch.autocast(device_type=device.type, enabled=device.type == "cuda"):
+                    val_outputs = sliding_window_inference(
+                        val_images,
+                        roi_size=roi_size,
+                        sw_batch_size=sw_batch_size,
+                        predictor=model,
+                    )
                 val_outputs_list = [post_transform(o) for o in decollate_batch(val_outputs)]
                 val_labels_list = decollate_batch(val_labels)
                 dice_metric(y_pred=val_outputs_list, y=val_labels_list)
@@ -99,6 +107,7 @@ def train_model(config: TrainConfig) -> Path:
                     {
                         "model_state_dict": model.state_dict(),
                         "optimizer_state_dict": optimizer.state_dict(),
+                        "scheduler_state_dict": scheduler.state_dict(),
                         "best_dice": best_metric,
                         "config": asdict(config),
                     },
