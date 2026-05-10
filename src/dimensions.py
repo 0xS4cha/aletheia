@@ -136,7 +136,7 @@ class Dimensions:
             grid.point_data["intensity"] = np.asarray(norm_vol).ravel(order="F")
             return grid
 
-        plotter = pv.Plotter(title="Lumina-Scan")
+        plotter = pv.Plotter(title="Aletheia")
         plotter.set_background("black")
         volume_actor = [None]
         slices_actor = [None]
@@ -299,7 +299,7 @@ class Dimensions:
         grid = pv.ImageData(dimensions=(ni, nj, nk))
         grid.point_data["intensity"] = np.asarray(vol).ravel(order="F")
 
-        plotter = pv.Plotter(title=f"Lumina-Scan - Predict : {case_id}")
+        plotter = pv.Plotter(title=f"Aletheia - Predict : {case_id}")
         plotter.set_background("black")
 
         base_actor = plotter.add_volume(

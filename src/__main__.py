@@ -98,7 +98,7 @@ class CLI:
             num_workers=num_workers,
         )
         pred_dir = predict(config)
-        print(f"Predictions ecrites dans: {pred_dir}")
+        print(f"Predictions writes in: {pred_dir}")
 
 if __name__ == "__main__":
     try:

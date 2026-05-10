@@ -50,8 +50,8 @@ class DatasetManager:
         )
         if not image_paths or not label_paths:
             raise ValueError(
-                f"Dataset introuvable dans '{task_dir}'. "
-                "Lance d'abord la commande `download`."
+                f"Dataset not found in '{task_dir}'. "
+                "Run the `download` command first."
             )
 
         modality_pattern = re.compile(r"^(?P<case>.+)_\d{4}\.nii\.gz$")

@@ -1,5 +1,5 @@
 [project]
-name = "lumina-scan"
+name = "aletheia"
 version = "1.0.0"
 authors = [
   { name="sservant", email="sservant@student.42lyon.fr" },
