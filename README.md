@@ -12,7 +12,7 @@ Medical imaging segmentation using deep learning and 3D visualization.
 
 ## Description
 
-This project is a Python application focused on understanding and implementing deep learning architectures for 3D medical image segmentation. It uses PyTorch and MONAI to handle volumetric data, particularly the Medical Segmentation Decathlon (MSD) Brain Tumour dataset. It has been created as part of the 42 curriculum to explore computer vision, data pipelines, model training, and 3D visualization using PyVista.
+This project is a Python application focused on understanding and implementing deep learning architectures for 3D medical image segmentation. It uses PyTorch and MONAI to handle volumetric data, particularly the Medical Segmentation Decathlon (MSD) Brain Tumour dataset. It has been created to explore computer vision, data pipelines, model training, and 3D visualization using PyVista.
 
 ```mermaid
 graph TD
