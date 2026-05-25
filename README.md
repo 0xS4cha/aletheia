@@ -154,7 +154,6 @@ timeline
 ## Disclaimer
 
 ⚠️ IMPORTANT — Educational use only:
-- Do not copy this code for assessed work in 42 or other courses.
 - Use this repository for study and reference only.
 
 ## Feedback
