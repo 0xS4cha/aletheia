@@ -1,9 +1,6 @@
 [project]
 name = "aletheia"
 version = "1.0.0"
-authors = [
-  { name="sservant", email="sservant@student.42lyon.fr" },
-]
 readme = "README.md"
 requires-python = ">=3.10"
 dependencies = [
