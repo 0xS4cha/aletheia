@@ -9,10 +9,16 @@ import numpy as np
 import torch
 from monai.data import DataLoader, Dataset, decollate_batch
 from monai.inferers import sliding_window_inference
-from monai.transforms import Compose, EnsureChannelFirstd, EnsureTyped, LoadImaged, NormalizeIntensityd
+from monai.transforms import (
+    Compose,
+    EnsureChannelFirstd,
+    EnsureTyped,
+    LoadImaged,
+    NormalizeIntensityd,
+)
 from tqdm import tqdm
 
-from .model import create_unet_3d
+from .model import UNetConfig, create_unet_3d
 
 
 @dataclass(slots=True)
@@ -39,7 +45,9 @@ def _group_brats_cases(input_path: Path) -> list[dict[str, object]]:
             )
         case_id = match.group("case")
         candidates = sorted(
-            p for p in input_path.parent.glob(f"{case_id}_*.nii.gz") if not p.name.startswith("._")
+            p
+            for p in input_path.parent.glob(f"{case_id}_*.nii.gz")
+            if not p.name.startswith("._")
         )
         if not candidates:
             raise ValueError(f"No image found for {case_id}.")
@@ -86,11 +94,18 @@ def predict(config: PredictConfig) -> Path:
         raise ValueError(f"Checkpoint not found: {checkpoint_path}")
 
     checkpoint = torch.load(checkpoint_path, map_location=device)
-    state_dict = checkpoint["model_state_dict"]
-    in_channels = int(state_dict["model.0.conv.unit0.conv.weight"].shape[1])
+    model_config_data = checkpoint.get("model_config")
+    if model_config_data is not None:
+        model_config = UNetConfig(**model_config_data)
+    else:
+        state_dict = checkpoint["model_state_dict"]
+        in_channels = int(
+            state_dict["model.0.conv.unit0.conv.weight"].shape[1]
+        )
+        model_config = UNetConfig(in_channels=in_channels)
 
     items = _group_brats_cases(Path(config.input_path))
-    model = create_unet_3d(in_channels=in_channels).to(device)
+    model = create_unet_3d(model_config).to(device)
     model.load_state_dict(checkpoint["model_state_dict"])
     model.eval()
 
@@ -98,12 +113,21 @@ def predict(config: PredictConfig) -> Path:
         [
             LoadImaged(keys=["image"]),
             EnsureChannelFirstd(keys=["image"]),
-            NormalizeIntensityd(keys=["image"], nonzero=True, channel_wise=True),
+            NormalizeIntensityd(
+                keys=["image"],
+                nonzero=True,
+                channel_wise=True,
+            ),
             EnsureTyped(keys=["image"]),
         ]
     )
     dataset = Dataset(data=items, transform=predict_transforms)
-    loader = DataLoader(dataset, batch_size=1, shuffle=False, num_workers=config.num_workers)
+    loader = DataLoader(
+        dataset,
+        batch_size=1,
+        shuffle=False,
+        num_workers=config.num_workers,
+    )
 
     output_dir = Path(config.output_dir)
     output_dir.mkdir(parents=True, exist_ok=True)
@@ -114,7 +138,10 @@ def predict(config: PredictConfig) -> Path:
         for batch in tqdm(loader, desc="Predictions", leave=False):
             case_id = str(batch["case_id"][0])
             image = batch["image"].to(device)
-            with torch.autocast(device_type=device.type, enabled=device.type == "cuda"):
+            with torch.autocast(
+                device_type=device.type,
+                enabled=device.type == "cuda",
+            ):
                 pred_logits = sliding_window_inference(
                     image,
                     roi_size=roi_size,

@@ -7,6 +7,7 @@ from .predict import PredictConfig, predict
 from .train import TrainConfig, train_model
 from typing import Any
 
+
 class CLI:
     def __init__(self) -> None:
         pass
@@ -46,9 +47,14 @@ class CLI:
         from .dimensions import Dimensions
         Dimensions().view_pyvista(path)
 
-    def dimension_pred(self, image_path: str, pred_dir: str = "outputs/preds"):
+    def dimension_pred(
+        self,
+        image_path: str,
+        pred_dir: str = "outputs/preds",
+        label_dir: str = "",
+    ):
         from .dimensions import Dimensions
-        Dimensions().view_prediction_pyvista(image_path, pred_dir)
+        Dimensions().view_prediction_pyvista(image_path, pred_dir, label_dir)
 
     def train(
         self,
@@ -60,6 +66,10 @@ class CLI:
         num_workers: int = 2,
         val_count: int = 8,
         val_every: int = 1,
+        seed: int = 42,
+        resume_from: str = "",
+        in_channels: int = 4,
+        out_channels: int = 3,
     ) -> None:
         config = TrainConfig(
             data_root=data_root,
@@ -70,6 +80,10 @@ class CLI:
             num_workers=num_workers,
             val_count=val_count,
             val_every=val_every,
+            seed=seed,
+            resume_from=resume_from,
+            in_channels=in_channels,
+            out_channels=out_channels,
         )
         best_path = train_model(config)
         print(f"Best model: {best_path}")
@@ -99,6 +113,7 @@ class CLI:
         )
         pred_dir = predict(config)
         print(f"Predictions writes in: {pred_dir}")
+
 
 if __name__ == "__main__":
     try:

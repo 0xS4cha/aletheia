@@ -49,7 +49,10 @@ class Dimensions:
         ax.set_axis_off()
 
         def title_for(file_i: int, z: int) -> str:
-            return f"{paths[file_i].name} — Z={z}/{z_max} — shape={tuple(vol.shape)}"
+            return (
+                f"{paths[file_i].name} — Z={z}/{z_max} — "
+                f"shape={tuple(vol.shape)}"
+            )
 
         ax.set_title(title_for(0, z0))
 
@@ -72,7 +75,6 @@ class Dimensions:
         file_idx = 0
 
         def refresh_display() -> None:
-            nonlocal vol, z_max, file_idx
             zn = slider_z.val
             z = int(round(zn * z_max)) if z_max > 0 else 0
             slice_2d = self._axial_slice(vol, z)
@@ -123,7 +125,12 @@ class Dimensions:
             return arr
 
         def normalize(vol: np.ndarray) -> np.ndarray:
-            vol = np.nan_to_num(vol.astype(np.float32), nan=0.0, posinf=0.0, neginf=0.0)
+            vol = np.nan_to_num(
+                vol.astype(np.float32),
+                nan=0.0,
+                posinf=0.0,
+                neginf=0.0,
+            )
             vmin = float(np.min(vol))
             vmax = float(np.max(vol))
             if vmax <= vmin:
@@ -133,7 +140,9 @@ class Dimensions:
         def build_grid(norm_vol: np.ndarray) -> pv.ImageData:
             ni, nj, nk = norm_vol.shape
             grid = pv.ImageData(dimensions=(ni, nj, nk))
-            grid.point_data["intensity"] = np.asarray(norm_vol).ravel(order="F")
+            grid.point_data["intensity"] = np.asarray(norm_vol).ravel(
+                order="F"
+            )
             return grid
 
         plotter = pv.Plotter(title="Aletheia")
@@ -155,7 +164,8 @@ class Dimensions:
         def title_for(file_i: int, shape: tuple[int, int, int]) -> str:
             return (
                 f"{paths[file_i].name} — shape={shape} — "
-                f"opacity={state['opacity_unit']:.2f} — iso={state['iso_threshold']:.2f}"
+                f"opacity={state['opacity_unit']:.2f} — "
+                f"iso={state['iso_threshold']:.2f}"
             )
 
         def clear_actor(holder: list[object | None]) -> None:
@@ -189,29 +199,33 @@ class Dimensions:
                 show_scalar_bar=False,
             )
 
-            slices = grid.slice_orthogonal()
-            #slices_actor[0] = plotter.add_mesh(
-            #    slices,
-            #    scalars="intensity",
-            #    cmap="bone",
-            #    show_scalar_bar=False,
-            #)
-
             try:
-                border = grid.contour([state["iso_threshold"]], scalars="intensity")
+                border = grid.contour(
+                    [state["iso_threshold"]],
+                    scalars="intensity",
+                )
                 if border.n_cells > 0:
-                    border = border.smooth(n_iter=50, relaxation_factor=0.1)
+                    border = border.smooth(
+                        n_iter=50,
+                        relaxation_factor=0.1,
+                    )
                     iso_actor[0] = plotter.add_mesh(
                         border,
                         color="tomato",
                         opacity=0.5,
-                        ambient=0.1, diffuse=0.8, specular=0.4,
+                        ambient=0.1,
+                        diffuse=0.8,
+                        specular=0.4,
                         smooth_shading=True,
                     )
             except Exception:
                 iso_actor[0] = None
 
-            outline_actor[0] = plotter.add_mesh(grid.outline(), color="white", line_width=1)
+            outline_actor[0] = plotter.add_mesh(
+                grid.outline(),
+                color="white",
+                line_width=1,
+            )
             label_actor[0] = plotter.add_text(
                 title_for(state["file_idx"], tuple(norm_vol.shape)),
                 position="upper_left",
@@ -275,22 +289,36 @@ class Dimensions:
 
         plotter.show()
 
-    def view_prediction_pyvista(self, image_path: str, pred_dir: str) -> None:
+    def view_prediction_pyvista(
+        self,
+        image_path: str,
+        pred_dir: str,
+        label_dir: str = "",
+    ) -> None:
         image_path = Path(image_path)
         pred_dir = Path(pred_dir)
+        label_dir_path = Path(label_dir) if label_dir else None
 
         if not image_path.exists():
             raise ValueError(f"Image not found : {image_path}")
 
         match = re.match(r"^(?P<case>.+)_\d{4}\.nii\.gz$", image_path.name)
-        case_id = match.group("case") if match else image_path.name.replace(".nii.gz", "")
+        if match:
+            case_id = match.group("case")
+        else:
+            case_id = image_path.name.replace(".nii.gz", "")
 
         img_nii = nib.load(str(image_path))
         arr = np.asarray(img_nii.get_fdata())
         if arr.ndim == 4:
             arr = arr[:, :, :, 0]
 
-        vol = np.nan_to_num(arr.astype(np.float32), nan=0.0, posinf=0.0, neginf=0.0)
+        vol = np.nan_to_num(
+            arr.astype(np.float32),
+            nan=0.0,
+            posinf=0.0,
+            neginf=0.0,
+        )
         vmin, vmax = float(np.min(vol)), float(np.max(vol))
         if vmax > vmin:
             vol = (vol - vmin) / (vmax - vmin)
@@ -309,25 +337,31 @@ class Dimensions:
             opacity="sigmoid_6",
             opacity_unit_distance=0.08,
             show_scalar_bar=False,
-            name="Base Volume"
+            name="Base Volume",
         )
         base_actor.SetVisibility(False)
 
-        slices = grid.slice_orthogonal()
         slices_actor = plotter.add_mesh(
-            slices,
+            grid.slice_orthogonal(),
             scalars="intensity",
             cmap="bone",
             show_scalar_bar=False,
-            name="Ortho Slices"
+            name="Ortho Slices",
         )
 
         pred_colors = {
-            "wt": "green", "tc": "red", "et": "blue",
-            "class0": "green", "class1": "red", "class2": "blue"
+            "wt": "green",
+            "tc": "red",
+            "et": "blue",
+            "class0": "green",
+            "class1": "red",
+            "class2": "blue",
         }
         pred_actors = {}
         volumes_info = []
+
+        gt_actor = None
+        gt_volume_info = []
 
         voxel_vol_mm3 = float(np.prod(img_nii.header.get_zooms()[:3]))
 
@@ -348,15 +382,60 @@ class Dimensions:
                 contours = pred_grid.contour([0.5], scalars="mask")
 
                 if contours.n_cells > 0:
-                    contours = contours.smooth(n_iter=100, relaxation_factor=0.1)
+                    contours = contours.smooth(
+                        n_iter=100,
+                        relaxation_factor=0.1,
+                    )
                     pred_actors[suffix] = plotter.add_mesh(
-                        contours, color=color, opacity=0.6,
-                        ambient=0.1, diffuse=0.8, specular=0.4,
-                        smooth_shading=True, name=f"Mask {suffix.upper()}"
+                        contours,
+                        color=color,
+                        opacity=0.6,
+                        ambient=0.1,
+                        diffuse=0.8,
+                        specular=0.4,
+                        smooth_shading=True,
+                        name=f"Mask {suffix.upper()}",
                     )
 
-        info_text = f"Case: {case_id}\n\nVolumes:\n" + "\n".join(volumes_info)
-        plotter.add_text(info_text, position="upper_left", font_size=10, color="white", viewport=True)
+        if label_dir_path is not None:
+            gt_file = label_dir_path / f"{case_id}.nii.gz"
+            if gt_file.exists():
+                gt_nii = nib.load(str(gt_file))
+                gt_arr = np.asarray(gt_nii.get_fdata(), dtype=np.uint8)
+                gt_mm3 = np.sum(gt_arr > 0) * voxel_vol_mm3
+                gt_volume_info.append(f"GT: {gt_mm3 / 1000:.2f} mL")
+
+                if np.any(gt_arr):
+                    gt_grid = pv.ImageData(dimensions=(ni, nj, nk))
+                    gt_grid.point_data["mask"] = gt_arr.ravel(order="F")
+                    gt_contours = gt_grid.contour([0.5], scalars="mask")
+                    if gt_contours.n_cells > 0:
+                        gt_contours = gt_contours.smooth(
+                            n_iter=100,
+                            relaxation_factor=0.1,
+                        )
+                        gt_actor = plotter.add_mesh(
+                            gt_contours,
+                            color="yellow",
+                            opacity=0.35,
+                            ambient=0.1,
+                            diffuse=0.8,
+                            specular=0.3,
+                            smooth_shading=True,
+                            name="Ground Truth",
+                        )
+
+        info_lines = [f"Case: {case_id}", "", "Volumes:"]
+        info_lines.extend(gt_volume_info)
+        info_lines.extend(volumes_info)
+        info_text = "\n".join(info_lines)
+        plotter.add_text(
+            info_text,
+            position="upper_left",
+            font_size=10,
+            color="white",
+            viewport=True,
+        )
 
         def make_toggle(actor):
             return lambda flag: actor.SetVisibility(flag)
@@ -366,14 +445,29 @@ class Dimensions:
         ui_items = [
             ("Base Volume", base_actor, "white"),
             ("Ortho Slices", slices_actor, "white")
-        ] + [(f"Mask {s.upper()}", a, pred_colors.get(s)) for s, a in pred_actors.items()]
+        ] + [
+            (f"Mask {s.upper()}", a, pred_colors.get(s))
+            for s, a in pred_actors.items()
+        ]
+        if gt_actor is not None:
+            ui_items.append(("Ground Truth", gt_actor, "yellow"))
 
         for label, actor, col in ui_items:
             is_active = label != "Base Volume"
             plotter.add_checkbox_button_widget(
-                make_toggle(actor), value=is_active, position=(10, y_pos), size=20, color_on=col, color_off="gray"
+                make_toggle(actor),
+                value=is_active,
+                position=(10, y_pos),
+                size=20,
+                color_on=col,
+                color_off="gray",
             )
-            plotter.add_text(label, position=(40, y_pos), font_size=8, color="white")
+            plotter.add_text(
+                label,
+                position=(40, y_pos),
+                font_size=8,
+                color="white",
+            )
             y_pos += 30
 
         plotter.camera_position = "iso"
