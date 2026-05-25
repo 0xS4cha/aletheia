@@ -7,7 +7,8 @@ Medical imaging segmentation using deep learning and 3D visualization.
 - [@0xS4cha](https://github.com/0xS4cha)
 
 ## Result
-![Result](result.png)
+![Result](result1.png)
+![Result](result2.png)
 
 
 ## Description
@@ -23,24 +24,24 @@ graph TD
     classDef utils fill:#E1BEE7,stroke:#6A1B9A,stroke-width:2px,color:black;
 
     %% Nodes
-    CLI["Command Line Interface&lt;br/&gt;Fire CLI&lt;br/&gt;(sservant)"]:::config
-    Dataset["DatasetManager&lt;br/&gt;MONAI Data Pipeline&lt;br/&gt;(sservant)"]:::utils
+    CLI["Command Line Interface<br/>Fire CLI"]:::config
+    Dataset["DatasetManager<br/>MONAI Data Pipeline"]:::utils
     
-    Train["Training Pipeline&lt;br/&gt;PyTorch Model&lt;br/&gt;(sservant)"]:::algo
-    Predict["Inference Pipeline&lt;br/&gt;Segmentation Output&lt;br/&gt;(sservant)"]:::algo
+    Train["Training Pipeline<br/>PyTorch Model"]:::algo
+    Predict["Inference Pipeline<br/>Segmentation Output"]:::algo
     
-    Dimensions["3D Visualizer&lt;br/&gt;PyVista Engine&lt;br/&gt;(sservant)"]:::graphics
+    Dimensions["3D Visualizer<br/>PyVista Engine"]:::graphics
 
     %% Connections
-    CLI --&gt;|download| Dataset
-    CLI --&gt;|train| Train
-    CLI --&gt;|predict| Predict
-    CLI --&gt;|dimension_*| Dimensions
+    CLI -->|download| Dataset
+    CLI -->|train| Train
+    CLI -->|predict| Predict
+    CLI -->|dimension_*| Dimensions
     
-    Dataset --&gt;|Dataloaders| Train
-    Train --&gt;|Weights| Predict
-    Predict --&gt;|NIfTI files| Dimensions
-    Dataset --&gt;|NIfTI files| Dimensions
+    Dataset -->|Dataloaders| Train
+    Train -->|Weights| Predict
+    Predict -->|NIfTI files| Dimensions
+    Dataset -->|NIfTI files| Dimensions
 ```
 
 ## Instruction
@@ -70,7 +71,12 @@ uv run python3 -m src download --data_root="data"
 **2. Train the Model**
 Train the deep learning model on the downloaded dataset:
 ```bash
-uv run python3 -m src train --data_root="data" --epochs=10 --batch_size=1
+uv run python3 -m src train --data_root="data" --epochs=10 --batch_size=1 --seed=42
+```
+
+Resume a previous run from a checkpoint:
+```bash
+uv run python3 -m src train --resume_from="outputs/run1/best_model.pt"
 ```
 
 **3. Run Inference (Predict)**
@@ -87,6 +93,9 @@ uv run python3 -m src dimension_pyvista --path="data/Task01_BrainTumour/imagesTr
 
 # Visualize a prediction overlay
 uv run python3 -m src dimension_pred --image_path="data/Task01_BrainTumour/imagesTr/BRATS_001.nii.gz" --pred_dir="outputs/preds"
+
+# Visualize a prediction overlay with the ground truth mask
+uv run python3 -m src dimension_pred --image_path="data/Task01_BrainTumour/imagesTr/BRATS_001.nii.gz" --pred_dir="outputs/preds" --label_dir="data/Task01_BrainTumour/labelsTr"
 ```
 
 ## Algorithms
