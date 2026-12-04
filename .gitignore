@@ -2,3 +2,5 @@ data/
 src/__pycache__
 src/utils/__pycache__
 outputs/preds
+*.pt
+outputs/
