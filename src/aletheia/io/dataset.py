@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import argparse
 import logging
+import random
 import sys
 from pathlib import Path
 from typing import Any
@@ -55,7 +56,9 @@ def split_items(
 ) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
     if not 0 < val_count < len(items):
         raise ValueError(f"val_count must be between 1 and {len(items) - 1}, got {val_count}")
-    return items[:-val_count], items[-val_count:]
+    shuffled = list(items)
+    random.Random(seed).shuffle(shuffled)
+    return shuffled[val_count:], shuffled[:val_count]
 
 
 def main() -> int:
