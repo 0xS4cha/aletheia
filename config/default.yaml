@@ -1,0 +1,58 @@
+device: auto
+
+dataset:
+  root: data
+  url: https://msd-for-monai.s3-us-west-2.amazonaws.com/Task01_BrainTumour.tar
+  folder: Task01_BrainTumour
+
+model:
+  in_channels: 4
+  out_channels: 3
+  channels: [16, 32, 64, 128, 256]
+  strides: [2, 2, 2, 2]
+  num_res_units: 2
+
+preprocess:
+  axcodes: RAS
+  pixdim: [1.0, 1.0, 1.0]
+
+train:
+  output_dir: data/checkpoints
+  resume: null
+  epochs: 10
+  batch_size: 1
+  learning_rate: 1.0e-4
+  weight_decay: 1.0e-5
+  num_workers: 2
+  val_count: 8
+  val_every: 1
+  patch_size: [96, 96, 96]
+  num_samples: 2
+  threshold: 0.5
+  seed: 42
+
+predict:
+  checkpoint: data/checkpoints/best_model.pt
+  output_dir: data/outputs/preds
+  threshold: 0.5
+  roi_size: [96, 96, 96]
+  sw_batch_size: 1
+  num_workers: 0
+
+labels:
+  tc:
+    name: Tumor Core
+    color: red
+  wt:
+    name: Whole Tumor
+    color: green
+  et:
+    name: Enhancing Tumor
+    color: blue
+
+visualization:
+  background: black
+  cmap: bone
+  opacity_unit: 0.08
+  iso_threshold: 0.55
+  ground_truth_color: yellow
