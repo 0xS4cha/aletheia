@@ -1,0 +1,13 @@
+.venv
+.git
+__pycache__
+*.pt
+*.pth
+*.nii
+*.nii.gz
+*.tar
+data
+dist
+build
+.pytest_cache
+.mypy_cache
