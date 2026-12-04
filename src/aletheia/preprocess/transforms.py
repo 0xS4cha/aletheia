@@ -72,6 +72,7 @@ def predict_transforms(preprocess: dict[str, Any]) -> Compose:
         [
             LoadImaged(keys="image"),
             EnsureChannelFirstd(keys="image"),
+            *_spatial(preprocess, ["image"]),
             NormalizeIntensityd(keys="image", nonzero=True, channel_wise=True),
             EnsureTyped(keys="image"),
         ]

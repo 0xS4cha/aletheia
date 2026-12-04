@@ -9,7 +9,7 @@ import numpy as np
 import torch
 from monai.data import DataLoader, Dataset, decollate_batch
 from monai.inferers import sliding_window_inference
-from monai.transforms import Activationsd, AsDiscreted, Compose
+from monai.transforms import Activationsd, AsDiscreted, Compose, Invertd
 from tqdm import tqdm
 
 from ..io.volume import find_cases
@@ -54,6 +54,7 @@ def predict(config: dict[str, Any], input_path: Path) -> Path:
     pre = predict_transforms(preprocess)
     post = Compose(
         [
+            Invertd(keys="pred", transform=pre, orig_keys="image", nearest_interp=False, to_tensor=True),
             Activationsd(keys="pred", sigmoid=True),
             AsDiscreted(keys="pred", threshold=threshold),
         ]
